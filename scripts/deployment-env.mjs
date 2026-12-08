@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 
 const publicVariables = new Set([
   'VITE_CLERK_PUBLISHABLE_KEY',
+  'VITE_CLERK_DEMO_MODE',
   'VITE_SUPABASE_URL',
   'VITE_SUPABASE_PUBLISHABLE_KEY',
 ]);
@@ -31,7 +32,15 @@ export function validateDeploymentEnv(env) {
   }
   const key = env.VITE_CLERK_PUBLISHABLE_KEY;
   if (!isClerkPublishableKey(key)) errors.push('Set VITE_CLERK_PUBLISHABLE_KEY to a valid Clerk publishable key before building.');
-  else if (env.VERCEL_ENV === 'production' && !key.startsWith('pk_live_')) errors.push('Vercel Production requires the production Clerk publishable key (pk_live_), with the production domain configured in Clerk. Use development keys only for local or Preview deployments.');
+  else if (env.VERCEL_ENV === 'production') {
+    const demoMode = env.VITE_CLERK_DEMO_MODE === 'true';
+    const vercelAppDomain = typeof env.VERCEL_PROJECT_PRODUCTION_URL === 'string'
+      && /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.vercel\.app$/i.test(env.VERCEL_PROJECT_PRODUCTION_URL);
+    if (key.startsWith('pk_test_') && !(demoMode && vercelAppDomain)) {
+      errors.push('Vercel Production requires a Clerk production publishable key (pk_live_). Development keys are allowed only when VITE_CLERK_DEMO_MODE=true and the production URL is a *.vercel.app domain.');
+    }
+    if (demoMode && !vercelAppDomain) errors.push('VITE_CLERK_DEMO_MODE is only allowed on Vercel projects using their default *.vercel.app production domain.');
+  }
   if (env.VITE_SUPABASE_PUBLISHABLE_KEY && isPrivilegedSupabaseKey(env.VITE_SUPABASE_PUBLISHABLE_KEY)) errors.push('VITE_SUPABASE_PUBLISHABLE_KEY must be an anon/publishable key, never a service-role or secret key.');
   if (errors.length) throw new Error(`Deployment configuration is incomplete:\n- ${errors.join('\n- ')}`);
 }

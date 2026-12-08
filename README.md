@@ -22,7 +22,13 @@ npm run build
 npm run preview
 ```
 
-`npm run build` checks the environment before creating `dist/`, then audits built assets for private credentials, server-only values, environment/account files, and source maps. Missing/invalid Clerk keys, unapproved public variables, and private keys in `VITE_*` variables fail the build with variable names only, without printing credentials. `VERCEL_ENV=production` additionally requires a `pk_live_` key. Local and Vercel Preview builds can use development keys.
+`npm run build` checks the environment before creating `dist/`, then audits built assets for private credentials, server-only values, environment/account files, and source maps. Missing/invalid Clerk keys, unapproved public variables, and private keys in `VITE_*` variables fail the build with variable names only, without printing credentials. Vercel Production requires a `pk_live_` key by default. Local and Preview builds can use development keys.
+
+### Free Vercel portfolio demo
+
+The project can also use Vercel's default `*.vercel.app` production domain with the existing Clerk **development** instance for a portfolio demo. In Vercel Project Settings → Environment Variables, set `VITE_CLERK_PUBLISHABLE_KEY` to the development `pk_test_...` key and `VITE_CLERK_DEMO_MODE` to `true` for **Production**. Keep Vercel's system environment variables enabled so the build can check `VERCEL_PROJECT_PRODUCTION_URL`. The build accepts this combination only when that URL is a `*.vercel.app` host. Do not attach a custom domain while using demo authentication. A custom production domain or normal production authentication continues to require a Clerk `pk_live_...` key; the demo flag cannot bypass that check. Clerk development authentication is intended for demos, and its development banner and development-instance limitations remain visible.
+
+The Vercel Hobby plan can deploy the existing GitHub repository through Vercel's Git integration. Use `main` as the production branch and configure the settings above before the first deployment. The first build will fail safely if the demo flag, development key, or default-domain setting is missing or inconsistent.
 
 ## Deploy the existing repository on Vercel
 
@@ -48,7 +54,8 @@ Set values in **Vercel → Project → Settings → Environment Variables** befo
 
 | Variable | Environment | Purpose |
 | --- | --- | --- |
-| `VITE_CLERK_PUBLISHABLE_KEY` | Production | Required `pk_live_...` key from the existing Clerk production instance |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Production | `pk_live_...` for actual production authentication; `pk_test_...` only for the explicitly enabled `*.vercel.app` portfolio demo |
+| `VITE_CLERK_DEMO_MODE` | Production | `true` only for the default-domain portfolio demo; omit or set `false` for actual production authentication |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Preview / Development | `pk_test_...` from the existing development instance |
 | `VITE_SUPABASE_URL` | Optional | Not used by the current sample/localStorage flows |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Optional | Only an anon/publishable key; not used by current flows |
@@ -57,7 +64,7 @@ Everything prefixed `VITE_` is public browser configuration. A Clerk publishable
 
 ### Clerk production configuration
 
-1. Use the production instance of the existing Clerk application. Production Clerk needs a domain you own and access to its DNS records.
+1. For actual production authentication, use the production instance of the existing Clerk application. Production Clerk needs a domain you own and access to its DNS records. The development instance is reserved for local, Preview, and explicitly configured portfolio-demo use.
 2. Set that same domain on Vercel and configure the Clerk production domain, DNS records, and certificates in the Clerk dashboard.
 3. Configure the production instance's sign-in methods and any required production OAuth credentials. Development users and provider credentials are not automatically copied to production.
 4. Configure Clerk's application/home and allowed redirect URLs for the actual production origin. Keep localhost and temporary Preview URLs on the development instance. Do not use wildcard third-party redirect domains.

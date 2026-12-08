@@ -17,11 +17,16 @@ test('requires a structurally valid publishable key without disclosing its value
   }
 });
 
-test('production rejects development authentication while preview and local builds allow it', () => {
+test('production allows development authentication only for an explicitly marked vercel.app portfolio demo', () => {
   assert.doesNotThrow(() => validateDeploymentEnv(development));
   assert.doesNotThrow(() => validateDeploymentEnv({ ...development, VERCEL_ENV: 'preview' }));
   assert.doesNotThrow(() => validateDeploymentEnv(production));
-  assert.throws(() => validateDeploymentEnv({ ...development, VERCEL_ENV: 'production' }), /production Clerk publishable key/);
+  const vercelDemo = { ...development, VERCEL_ENV: 'production', VITE_CLERK_DEMO_MODE: 'true', VERCEL_PROJECT_PRODUCTION_URL: 'job-portal.vercel.app' };
+  assert.doesNotThrow(() => validateDeploymentEnv(vercelDemo));
+  assert.throws(() => validateDeploymentEnv({ ...development, VERCEL_ENV: 'production' }), /production publishable key/);
+  assert.throws(() => validateDeploymentEnv({ ...vercelDemo, VERCEL_PROJECT_PRODUCTION_URL: 'jobs.example.com' }), /only allowed on Vercel projects/);
+  assert.throws(() => validateDeploymentEnv({ ...vercelDemo, VITE_CLERK_DEMO_MODE: 'false' }), /production publishable key/);
+  assert.throws(() => validateDeploymentEnv({ ...production, VERCEL_ENV: 'production', VITE_CLERK_DEMO_MODE: 'true', VERCEL_PROJECT_PRODUCTION_URL: 'jobs.example.com' }), /only allowed on Vercel projects/);
 });
 
 test('prevents accidental exposure of private credentials and unreviewed public variables', () => {
